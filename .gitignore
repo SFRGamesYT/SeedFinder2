@@ -1,0 +1,17 @@
+/build/
+/runs/
+/logs/
+/crash-reports/
+*.jar
+*.class
+*.exe
+*.pdb
+*.obj
+*.lib
+*.exp
+*.dll
+.idea/
+.vs/
+*.local.*
+*.log
+*.jfr
