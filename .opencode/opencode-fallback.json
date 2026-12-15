@@ -1,0 +1,163 @@
+{
+  "enabled": true,
+  "allow_paid_fallbacks": false,
+  "cooldown_seconds": 900,
+  "retry_on_errors": [
+    401,
+    402,
+    403,
+    408,
+    409,
+    425,
+    429,
+    500,
+    502,
+    503,
+    504,
+    529
+  ],
+  "retryable_error_patterns": [
+    "usage\\s+limit\\s+reached",
+    "usage\\s+limit\\s+has\\s+been\\s+reached",
+    "provider returned error",
+    "model is unavailable",
+    "high demand",
+    "econnreset",
+    "socket connection was closed",
+    "connection reset",
+    "fetch failed",
+    "timed out",
+    "timeout",
+    "upstream request failed",
+    "internal server error",
+    "bad gateway",
+    "gateway timeout",
+    "rate limit",
+    "quota",
+    "overloaded",
+    "temporarily unavailable",
+    "try again"
+  ],
+  "fallback_models": [
+    "opencode/deepseek-v4.1-flash-free",
+    "google/gemini-3.8-flash",
+    "opencode/flint-v1.1-free",
+    "google/gemini-flash-latest",
+    "opencode/nemotron-3.5-lightning-free",
+    "opencode/mimo-v2.6-flash-free"
+  ],
+  "agents": {
+    "lead-engineer": {
+      "model": "google/gemini-3.8-flash",
+      "fallback_models": [
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/flint-v1.1-free",
+        "google/gemini-flash-latest",
+        "opencode/nemotron-3.5-lightning-free",
+        "opencode/mimo-v2.6-flash-free",
+        "opencode/big-pickle"
+      ]
+    },
+    "vanilla-researcher": {
+      "model": "google/gemini-3.8-flash",
+      "fallback_models": [
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/flint-v1.1-free",
+        "google/gemini-flash-latest",
+        "opencode/nemotron-3.5-lightning-free",
+        "opencode/big-pickle"
+      ]
+    },
+    "native-algorithm-engineer": {
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "fallback_models": [
+        "google/gemini-3.8-flash",
+        "opencode/flint-v1.1-free",
+        "google/gemini-flash-latest",
+        "opencode/nemotron-3.5-lightning-free",
+        "opencode/iceman-free"
+      ]
+    },
+    "cuda-engineer": {
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "fallback_models": [
+        "google/gemini-3.8-flash",
+        "opencode/flint-v1.1-free",
+        "google/gemini-flash-latest",
+        "opencode/nemotron-3.5-lightning-free",
+        "opencode/subq-savant-1.4-free"
+      ]
+    },
+    "overworld-specialist": {
+      "model": "google/gemini-3.8-flash",
+      "fallback_models": [
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/flint-v1.1-free",
+        "google/gemini-flash-latest",
+        "opencode/nemotron-3.5-lightning-free",
+        "opencode/hy4-flash-free"
+      ]
+    },
+    "nether-specialist": {
+      "model": "opencode/nemotron-3.5-lightning-free",
+      "fallback_models": [
+        "google/gemini-3.8-flash",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/flint-v1.1-free",
+        "google/gemini-flash-latest",
+        "opencode/iceman-free"
+      ]
+    },
+    "route-specialist": {
+      "model": "opencode/mimo-v2.6-flash-free",
+      "fallback_models": [
+        "google/gemini-3.8-flash",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/flint-v1.1-free",
+        "google/gemini-flash-latest",
+        "opencode/nemotron-3.5-lightning-free"
+      ]
+    },
+    "independent-correctness-auditor": {
+      "model": "google/gemini-3.8-flash",
+      "fallback_models": [
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/flint-v1.1-free",
+        "google/gemini-flash-latest",
+        "opencode/nemotron-3.5-lightning-free",
+        "opencode/big-pickle"
+      ]
+    },
+    "test-engineer": {
+      "model": "opencode/flint-v1.1-free",
+      "fallback_models": [
+        "google/gemini-3.8-flash",
+        "opencode/deepseek-v4.1-flash-free",
+        "google/gemini-flash-latest",
+        "opencode/nemotron-3.5-lightning-free",
+        "opencode/subq-savant-1.4-free"
+      ]
+    },
+    "performance-analyst": {
+      "model": "opencode/flint-v1.1-free",
+      "fallback_models": [
+        "google/gemini-3.8-flash",
+        "opencode/deepseek-v4.1-flash-free",
+        "google/gemini-flash-latest",
+        "opencode/nemotron-3.5-lightning-free",
+        "opencode/hy4-flash-free"
+      ]
+    },
+    "documentation-assistant": {
+      "model": "opencode/nemotron-3.5-lightning-free",
+      "fallback_models": [
+        "google/gemini-3.8-flash",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/flint-v1.1-free",
+        "google/gemini-flash-latest",
+        "opencode/mimo-v2.6-flash-free",
+        "opencode/iceman-free"
+      ]
+    }
+  }
+}
