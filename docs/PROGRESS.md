@@ -1,5 +1,22 @@
 # SeedFinder2 — verified progress
 
+## Codex and OpenCode switching on 2026-12-15
+
+- Installed the existing SeedFinder2 project instructions at the repository
+  root. The words `handoff` and `resume` use the same prompt files as the
+  OpenCode slash commands. The current task is at the top of [HANDOFF.md](../HANDOFF.md).
+- The installed OpenCode 2.5.1 command registry listed both project commands
+  on an isolated local server. No provider calls, paid model usage, fallback
+  changes or quota monitoring were needed for this check.
+- Tested `.\AgentState.ps1 handoff` and `.\AgentState.ps1 resume` from outside
+  a disposable repository using Windows PowerShell 5.1 and PowerShell 7.
+  Staged and unstaged edits, an untracked file with a space, repeated snapshots,
+  same-status content changes, missing data and malformed JSON were covered.
+  Staging and the working tree were preserved.
+- This setup changed no scanner code. The existing GPU measurements and
+  world checks below remain historical results. No new model session was
+  asked to modify the project as part of the command tests.
+
 ## Independent review on 2026-12-15
 
 Starting checkout was `main` at `fc59526`, ten commits ahead of the local

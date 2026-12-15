@@ -2,6 +2,35 @@
 
 A Windows seed scanner for vanilla **Minecraft Java 26.3**. Stage 1 is implemented and tested. Terrain, portal and route analysis are experimental. Each line of `seeds.txt` is a **candidate for manual practice**, with no claim of a playable or timed route.
 
+## Switching between Codex and OpenCode
+
+Open the same **SeedFinder2** folder in both apps. The folder contains
+`AGENTS.md` and `.git`. Start a fresh session after installing these instructions.
+Use one writer at a time. The chat commands are separate from the seed search launchers.
+
+| When | Codex chat | OpenCode chat |
+| --- | --- | --- |
+| Before leaving the current agent | `handoff` | `/handoff` |
+| When taking over in the other app | `resume` | `/resume` |
+
+Wait for the handoff to finish. It updates [HANDOFF.md](HANDOFF.md) and the
+relevant project notes, records Git state locally and stops. Resume compares
+the live checkout, inspects pending changes and verifies the next task before
+continuing. If your quota runs out mid-task, make sure the first agent has
+stopped writing and go straight to resume. Mention any goal that only existed
+in the old chat. Both agents can read uncommitted work in this folder.
+
+The plain words also work through `AGENTS.md` in a new project session.
+These commands leave model selection, billing, Git publishing and seed searches
+under your control.
+
+For a manual checkout check, run `.\AgentState.ps1 resume`. The matching
+`.\AgentState.ps1 handoff` records Git metadata only. The chat agent writes
+the narrative and performs the engineering checks. Snapshots stay under ignored
+`build/agent-switch/` and can be absent on a fresh clone. The digest covers HEAD,
+Git status, staged changes and modified or untracked regular files up to 16 MiB.
+Always inspect the actual diff, especially for larger files and links.
+
 ## Start here
 
 Double-click **Start-Resume.cmd**. Press Enter to recheck the saved 55 seeds. Option 4 is a bounded 256-seed smoke test. Options 2 and 3 are long searches. Choose the same option again to resume. **Pause.cmd** asks the worker to finish its current verification and commit the completed prefix. **Count-Seeds.cmd** shows the last selected run and waits for a key. No servers are started for players. There is no publication step.

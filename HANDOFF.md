@@ -1,4 +1,37 @@
-# SeedFinder2 handoff for Codex
+# SeedFinder2 handoff
+
+## Current task
+
+Updated 2026-12-15. The latest published engineering commit is `8f55d5d`
+on `main`. Check live Git status when resuming. The local agent-switching
+setup adds shared instructions, two OpenCode commands, a Git snapshot helper
+and documentation. Preserve this work if it is still uncommitted.
+
+**Next engineering step** — implement Minecraft Java 26.3 base 3D noise and
+sloped cheese on the RTX 4060. Start with the installed server's density
+functions. Extend `native/terrain.cuh` and `tests/TerrainOracle.java` using the
+existing noise and spline code. Compare CUDA values at density lattice points
+with the game's registered samplers, including signed extremes, shared low
+bits, negative coordinates and the saved fixtures. Run `.\Test.ps1` first to
+establish the baseline and `.\Test.ps1 -Worlds` for the integrated check.
+
+**Verified before switching** — the last full suite passed 33,280 preliminary
+terrain columns, 63 real-world selector cases and all 55 historical
+classifications. The 50,000-seed GPU run took 78.44 s. See
+[progress](docs/PROGRESS.md), [benchmarks](docs/BENCHMARKS.md) and
+[CUDA scope](docs/SPAWN-CUDA.md) for evidence and limitations.
+
+**Open issues** — preliminary surface height cannot establish a safe spawn.
+Do not narrow the 121-chunk window or remove unresolved vanilla checks.
+Fresh vegetation can change spawn Y even with caching disabled. Preserve
+strict regression checks. No search was started for the handoff setup.
+Check for active jobs before rebuilding. No new commit or push is pending
+as part of the switching commands.
+
+## Historical notes from earlier sessions
+
+The following snapshot predates `8f55d5d`. Its branch status, pending edits
+and next steps describe that earlier checkout.
 
 **Follow-up on 2026-12-15.** The independent checkout review, additional tests,
 runner fixes and bounded GPU measurements are in [PROGRESS.md](docs/PROGRESS.md)
