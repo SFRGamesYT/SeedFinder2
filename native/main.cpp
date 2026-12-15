@@ -31,6 +31,29 @@ __global__ void filterKernel(U start,int n,int kind,int cap,W *out){
 #endif
 using namespace std;
 using Clock=chrono::steady_clock;
+struct ChestInput { I seed; int x,z; };
+#ifdef __CUDACC__
+__global__ void chestKernel(const ChestInput* in,int n,Chest* out){
+    int i=blockIdx.x*blockDim.x+threadIdx.x;
+    if(i<n)out[i]=chest(U(in[i].seed),in[i].x,in[i].z,30000);
+}
+#endif
+static void chests(){
+    vector<ChestInput> in;ChestInput c;
+    while(cin>>c.seed>>c.x>>c.z)in.push_back(c);
+    int n=int(in.size());
+    if(n<1||n>65536)throw runtime_error("chest batch size");
+    vector<Chest> out(n);
+#ifdef __CUDACC__
+    Buffer<ChestInput> a(n);Buffer<Chest> b(n);
+    ck(cudaMemcpy(a.p,in.data(),a.bytes,cudaMemcpyHostToDevice));
+    chestKernel<<<(n+255)/256,256>>>(a.p,n,b.p);
+    ck(cudaGetLastError());b.read(out.data());
+#else
+    for(int i=0;i<n;i++)out[i]=chest(U(in[i].seed),in[i].x,in[i].z,30000);
+#endif
+    for(int i=0;i<n;i++)cout<<in[i].seed<<' '<<I(out[i].rng)<<' '<<out[i].iron<<' '<<out[i].gold<<' '<<out[i].tnt<<'\n';
+}
 template<typename F> static void parallel(int n,F fn){
     auto p=getenv("SF_THREADS");
     int count=min(n,max(1,min(64,p?atoi(p):8)));
@@ -135,7 +158,8 @@ static void batch(I start,int n,int kind,int cap,int reps,bool list){
 int main(int argc,char** argv){
     try{
         ios::sync_with_stdio(false);
-        if(argc==3&&string(argv[1])=="window")window(stoi(argv[2]));
+        if(argc==2&&string(argv[1])=="chests")chests();
+        else if(argc==3&&string(argv[1])=="window")window(stoi(argv[2]));
         else if(argc==4&&string(argv[1])=="trace")trace(argv[2],stoi(argv[3]));
         else if(argc==5&&string(argv[1])=="cap")batch(stoll(argv[2]),stoi(argv[3]),2,stoi(argv[4]),1,true);
         else if(argc==4&&string(argv[1])=="bench"){

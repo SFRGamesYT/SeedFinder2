@@ -3,6 +3,7 @@ param([switch]$CpuOnly,[switch]$Worlds,[switch]$Benchmark)
 & "$root\Build.ps1" -CpuOnly:$CpuOnly
 . "$PSScriptRoot\Env.ps1"
 $test=Join-Path $build "tests\$([guid]::NewGuid().ToString('N'))"
+& "$root\Test-Treasure.ps1" -CpuOnly:$CpuOnly
 New-Item -ItemType Directory $test -Force |Out-Null
 Push-Location $test
 try{
