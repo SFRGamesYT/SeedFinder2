@@ -122,6 +122,9 @@ template<typename F> static void parallel(int n,F fn){
     for(auto& w:workers)w.join();
 }
 struct Origin { I seed;int x,z; };
+#ifdef __CUDACC__
+#include "origin.cuh"
+#endif
 // The server tries an 11x11 spiral of chunks about its noise-derived origin.
 // Every block in those chunks plus the full fallback is allowed here.
 HD W windowCell(Origin a,int k,int reach,int radius){
@@ -141,23 +144,27 @@ __global__ void windowKernel(Origin* a,int n,int cells,int reach,int radius,W* o
     if(i<n*cells)out[i]=windowCell(a[i/cells],i%cells,reach,radius);
 }
 #endif
-static void window(int radius){
+static void window(int radius,bool seeded=false){
     if(radius<1||radius>256)throw runtime_error("radius");
     vector<Origin> origins; Origin p;
-    while(cin>>p.seed>>p.x>>p.z)origins.push_back(p);
+    if(seeded){while(cin>>p.seed)origins.push_back({p.seed,0,0});}
+    else while(cin>>p.seed>>p.x>>p.z)origins.push_back(p);
     int n=int(origins.size()),reach=6+(radius+15)/16,dim=2*reach+1,cells=dim*dim;
     if(n<1||n>16384)throw runtime_error("window batch size");
     vector<W> out(n*cells);
 #ifdef __CUDACC__
     Buffer<Origin> a(n);Buffer<W> b(n*cells);
     ck(cudaMemcpy(a.p,origins.data(),a.bytes,cudaMemcpyHostToDevice));
+    if(seeded)origin::launch(a.p,n);
     windowKernel<<<(n*cells+255)/256,256>>>(a.p,n,cells,reach,radius,b.p);
     ck(cudaGetLastError());b.read(out.data());
+    if(seeded)a.read(origins.data());
 #else
     parallel(n,[&](int i){for(int j=0;j<cells;j++)out[i*cells+j]=windowCell(origins[i],j,reach,radius);});
 #endif
     for(int i=0;i<n;i++){
         cout<<origins[i].seed;
+        if(seeded)cout<<' '<<origins[i].x<<' '<<origins[i].z;
         for(int j=0;j<cells;j++)if(out[i*cells+j])
             cout<<' '<<origins[i].x+j%dim-reach<<' '<<origins[i].z+j/dim-reach<<' '<<out[i*cells+j];
         cout<<'\n';
@@ -218,11 +225,14 @@ int main(int argc,char** argv){
         if(argc==3&&string(argv[1])=="spawn")spawnScan(stoi(argv[2]));
         else if(argc==2&&string(argv[1])=="chests")chests();
         else if(argc==3&&string(argv[1])=="window")window(stoi(argv[2]));
+#ifdef __CUDACC__
+        else if(argc==3&&string(argv[1])=="seed-window")window(stoi(argv[2]),true);
+#endif
         else if(argc==4&&string(argv[1])=="trace")trace(argv[2],stoi(argv[3]));
         else if(argc==5&&string(argv[1])=="cap")batch(stoll(argv[2]),stoi(argv[3]),2,stoi(argv[4]),1,true);
         else if(argc==4&&string(argv[1])=="bench"){
             for(int k=0;k<4;k++)batch(stoll(argv[2]),stoi(argv[3]),min(k,2),k==3?256:72,6,false);
-        }else throw runtime_error("spawn radius | window radius | chests | trace file trades | bench first count | cap first count trades");
+        }else throw runtime_error("spawn radius | window radius | seed-window radius (GPU) | chests | trace file trades | bench first count | cap first count trades");
         return 0;
     }catch(const exception& e){cerr<<e.what()<<'\n';return 1;}
 }

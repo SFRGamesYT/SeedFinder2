@@ -60,6 +60,16 @@ Rates come from `status.txt`; `batchMs` in `timing.csv` excludes some runner ove
 
 Caveats: world verification is I/O and chunk-generation bound, so gains are modest; the per-thread factory adds one ~1 s preload per verify worker (spread over the batch). Results are equal to the canonical path modulo pre-existing vanilla nondeterminism (spawn Y, validStarts, occasional status flips); see `docs/PROGRESS.md`.
 
+### CUDA noise origin + treasure window (2026-12-15)
+
+Preparation only, `[-600000000,-599950000)`, batch 4096, eight Java workers,
+5 GiB heap. For each batch the local `build/PrepBench.java` probe called
+`Gate.prepare` with cpu.exe and `Gate.gpuPrepare` with gpu.exe, comparing
+the ordered origin and window lines. Zero differences across 50,000 seeds.
+Summed `originNs + nativeNs`: **15.578 s CPU vs 2.352 s CUDA (6.62×)**,
+including native process startup. This excludes downstream search stages.
+`Test.ps1` passed, including the integrated 55-fixture origin/window comparison.
+
 ### OpenCode smoke tests
 
 See `docs/MODELS.md`.

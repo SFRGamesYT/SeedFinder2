@@ -22,7 +22,7 @@ set "PATH=$kits\bin\$($sdk.Name)\x64;%PATH%"
 cl /nologo /std:c++17 /EHsc /O2 /Fe:check.exe ..\native\check.cpp || exit /b 1
 cl /nologo /std:c++17 /EHsc /O2 /Fe:cpu.exe ..\native\main.cpp || exit /b 1
 "@
-    if(!$CpuOnly){$compile+="`r`nnvcc --use-local-env -x cu -std=c++17 -O3 -arch=sm_89 -o gpu.exe ..\native\main.cpp || exit /b 1"}
+    if(!$CpuOnly){$compile+="`r`nnvcc --use-local-env -x cu -std=c++17 -O3 --fmad=false -arch=sm_89 -o gpu.exe ..\native\main.cpp || exit /b 1"}
     Set-Content -Path compile.cmd -Value $compile -Encoding ascii
     & $env:ComSpec /d /c compile.cmd
     if($LASTEXITCODE){throw "Native build failed $LASTEXITCODE"}

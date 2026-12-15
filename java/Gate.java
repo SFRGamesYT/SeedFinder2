@@ -57,16 +57,38 @@ class Gate {
     }
     record Batch(List<Long> seeds,int total,int placement,int iron,int biome,long originMs,long nativeMs,long biomeMs,long netherMs){}
     record Prepared(List<Long> ids,List<String> origins,List<String> lines,long originNs,long nativeNs){}
+    Prepared gpuPrepare(List<Long> ids,String exe)throws Exception{
+        long t=System.nanoTime();
+        var rows=call(exe,ids.stream().map(String::valueOf).toList(),"seed-window",""+radius);
+        if(rows.size()!=ids.size())throw new IOException("incomplete GPU window");
+        var origins=new ArrayList<String>(ids.size());
+        var lines=new ArrayList<String>(ids.size());
+        for(int i=0;i<rows.size();i++){
+            String[] fields=rows.get(i).split(" ",4);
+            if(fields.length<3||!fields[0].equals(ids.get(i).toString()))throw new IOException("invalid GPU origin");
+            origins.add(fields[0]+" "+Integer.parseInt(fields[1])+" "+Integer.parseInt(fields[2]));
+            lines.add(fields.length==3?fields[0]:fields[0]+" "+fields[3]);
+        }
+        // Both kernels run in one process; charge their combined time once.
+        return new Prepared(ids,origins,lines,0,System.nanoTime()-t);
+    }
     Prepared prepare(List<Long> ids)throws Exception{
         long t=System.nanoTime();
         if(ids.isEmpty())return new Prepared(ids,List.of(),List.of(),0,0);
+        if(Path.of(executable).getFileName().toString().equalsIgnoreCase("gpu.exe"))
+            return gpuPrepare(ids,executable);
         var origins=pool.submit(()->ids.parallelStream().map(this::origin).toList()).get();
         long t1=System.nanoTime();
         var lines=call(executable,origins,"window",""+radius);
         long t2=System.nanoTime();
         if(lines.size()!=ids.size())throw new IOException("incomplete window");
         if(Boolean.getBoolean("compare")){
-            if(!lines.equals(call(System.getProperty("gpuExe","gpu.exe"),origins,"window",""+radius)))throw new AssertionError("GPU window");
+            var gpu=gpuPrepare(ids,System.getProperty("gpuExe","gpu.exe"));
+            for(int i=0;i<ids.size();i++){
+                if(!origins.get(i).equals(gpu.origins.get(i)))
+                    throw new AssertionError("origin: Java "+origins.get(i)+" GPU "+gpu.origins.get(i));
+                if(!lines.get(i).equals(gpu.lines.get(i)))throw new AssertionError("GPU window "+ids.get(i));
+            }
         }
         return new Prepared(ids,origins,lines,t1-t,t2-t1);
     }

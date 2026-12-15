@@ -70,5 +70,22 @@ generation. RNG zero requires special handling before treating loot as final.
 
 `Test-Spawn.ps1` passed six synthetic cases on each backend including the
 last spiral chunk, fallback, water, and negative-coordinate treasure placement.
-The next dependency is generating the origin and block predicates from seeds
-on device. `Search.ps1` still uses the existing conservative window until then.
+
+## Seed-to-origin path in range searches
+
+`Search.ps1 -Gpu` calls `gpu.exe seed-window 32` (radius configurable) with
+signed seeds on stdin. Output is `seed originChunkX originChunkZ` followed by
+the usual window triples. The origin stays on device between the two kernels.
+Only the test harness compares with Java; GPU searches do not recompute origins.
+
+`native/origin.cuh` initializes 46 Perlin layers in shared memory per seed.
+The paired octave frequencies and float amplitudes come from the pinned 26.3
+Overworld `NormalNoise.create` stacks. Keep `--fmad=false` to preserve rounding.
+The host builds seed-independent radial offsets once per invocation. CUDA scores
+quart-aligned climate samples against both spawn targets, using unrounded block
+coordinates for the distance term. Each pass retains the earliest score on ties.
+
+This origin is the spiral center, not a player spawn. The remaining dependency
+for the spawn kernel is generating the terrain block predicates, including
+fluids and collision surfaces. Range searches still use the conservative window
+and Java biome, Nether and world checks.
