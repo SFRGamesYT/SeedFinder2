@@ -36,7 +36,7 @@ Updated 2026-12-15 (OpenCode takeover session). Only facts actually inspected or
 - Verified working with a one-line `opencode run` smoke test: `google/gemini-3.8-flash`, `opencode/mimo-v2.6-flash-free`, `opencode/flint-v1.1-free`, `opencode/nemotron-3.5-lightning-free`, `opencode/big-pickle`.
 - `openrouter/z-ai/glm-5.3:free` returned repeated provider errors. `google/gemini-4-neon` did not return promptly in the first probe.
 
-Pre-existing vanilla nondeterminism (present in canonical runs too; not introduced by these changes):
+### Variation observed between canonical runs
 
 - Canonical run `build/probe9/canon.jsonl` vs a second canonical run `build/probe11/canon2.jsonl` differ for: `-532534652` validStarts 404 vs 416; `-596418908` status `geometry pending route evaluation` vs `no confirmed entry layout`; `-568888923` spawn Y 69 vs 64; `437560245` spawn Y 63 vs 71.
 - The same fields flip in the serial (`runs/vpar1/verified.csv`) vs parallel=4 (`runs/vpar4b/verified.csv`) comparison for the same seeds.
@@ -54,15 +54,11 @@ New option `verifyParallel` (1..8, default 4; `-VerifyParallel n` on `Search.ps1
 
 Cached world resources (`java/World.java`): datapack/registries/initial world data are loaded once per thread (ThreadLocal `Factory`) instead of once per world. Each world then only pays its own seed, level data and spawn search. Critical detail: the per-seed dimension registries must be re-bound into the shared `LayeredRegistryAccess` (replace the `RegistryLayer.WORLD` layer with the per-seed `WorldDataAndGenSettings.finalDimensions()`); otherwise `createLevels()` keeps the template's seed-0 generators and the world is generated with the wrong seed's RNG (spawn/loot wrong, e.g. seed `-568888923` spawn Y 64 instead of 69).
 
-Validation vs canonical (55 fixture seeds, `build/probe13/shared3.jsonl` vs `build/probe9/canon.jsonl`): spawn X/Z, to16, treasure/loot and status agree on all seeds except pre-existing vanilla nondeterminism (see below). All 27 historical spawns matched exactly in the serial list run (`runs/vpar1/verified.csv`).
+Validation vs canonical (55 fixture seeds, `build/probe13/shared3.jsonl` vs `build/probe9/canon.jsonl`): spawn X/Z, to16 and treasure/loot agreed. Status can vary between canonical runs (see above). All 27 historical spawns matched exactly in the serial list run (`runs/vpar1/verified.csv`).
 
 Measurements (50k range `[-600000000,-599950000)`, batch 4096):
 
-| Run | Total | Seeds/s | Verify stage | Notes |
-| --- | ---: | ---: | ---: | --- |
-| baseline (`perfbase`, serial verify) | 144.5 s | 330.5 | 117.3 s (136 worlds) | pre-change |
-| shared + parallel verify=4 (`perfpar`) | 124.4 s | 376.5 | 88.4 s | 1.16x end-to-end, 1.33x on verify |
-| shared + parallel verify=2 (`perfpar2`) | 129.0 s | 364.3 | 93.5 s | 1.12x end-to-end |
+Four workers reached 376.5 and 438.7 seeds/s versus 330.5 baseline (see `BENCHMARKS.md`). `benchmark_reset` spent 76.3 s verifying 136 worlds: 125 lacked generated treasure in spawn radius, one lacked iron, and ten lacked a confirmed entry layout. Zero candidates.
 
 On the 55-seed list: verify stage 152.9 s (serial) -> 87.9 s (parallel=4) = 1.74x.
 
@@ -75,6 +71,6 @@ On the 55-seed list: verify stage 152.9 s (serial) -> 87.9 s (parallel=4) = 1.74
 
 ## Next actions
 
-1. `Test.ps1 -CpuOnly -Worlds` was re-run: engine trace/cap, Gate (55 fixtures, 6 candidates) and Survey (55 worlds) pass; the historical regression (`Regression.ps1`) still fails on seed `-568888923` because the recorded spawn Y (69) is not reproducible in fresh canonical runs (some runs give Y 64; see pre-existing nondeterminism above). Decide whether to relax the spawn comparison or keep it strict.
-2. Re-run the 50k benchmark once more after any further change; current best: shared resources + parallel verify=4, 124.4 s / 376.5 seeds/s (baseline 144.5 s / 330.5 seeds/s).
-3. Re-test OpenAI models after the ~02:40 reset if primary OpenAI roles should be restored.
+1. Keep strict historical comparisons. `Test.ps1 -CpuOnly -Worlds` passed on rerun (55 worlds, 6 candidates, 56 chests, 27 historical checks; `build/tests/867759d00b684d07bbbf314c6c464734`). Investigate the intermittent spawn Y mismatch on `-568888923`.
+2. Derive a conservative spawn/treasure test from Java 26.3 before porting it to CUDA. Compare against vanilla in shadow mode before enabling any rejection.
+3. Paid fallbacks disabled again in `eb563d5`. The original OpenAI role mapping and post-reset quota were not verified.
