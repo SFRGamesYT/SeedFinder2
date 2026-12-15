@@ -41,6 +41,21 @@ Origin/spawn result: all 55 real spawns had `Δx = 0`, `Δz ∈ [0,5]` from `ori
 
 Caveat: this probe is inside one JVM using `World.open` directly; integrating bounded parallel verification into `Run` still requires ordering, checkpoint and determinism tests.
 
+
+### Cached resources + parallel world verification (2026-12-15, actually executed)
+
+Same 50k range `[-600000000,-599950000)`, batch 4096, CPU native exe. Baseline (`runs/perfbase`) serial verification; new runs use the per-thread cached world factory (`-DsharedResources=true`, default) plus `verifyParallel` (1..8, default 4, `-VerifyParallel n` on `Search.ps1`).
+
+| Run | Total | Seeds/s | Verify stage (136 worlds) | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| baseline `runs/perfbase` | 144.5 s | 330.5 | 117.3 s | 1.00x |
+| `runs/perfpar` (shared + parallel=4) | 124.4 s | 376.5 | 88.4 s | 1.16x end-to-end, 1.33x on verify |
+| `runs/perfpar2` (shared + parallel=2) | 129.0 s | 364.3 | 93.5 s | 1.12x end-to-end |
+
+55-seed list (verify stage only): serial 152.9 s -> parallel=4 87.9 s = 1.74x.
+
+Caveats: world verification is I/O and chunk-generation bound, so gains are modest; the per-thread factory adds one ~1 s preload per verify worker (spread over the batch). Results are equal to the canonical path modulo pre-existing vanilla nondeterminism (spawn Y, validStarts, occasional status flips); see `docs/PROGRESS.md`.
+
 ### OpenCode smoke tests
 
 See `docs/MODELS.md`.

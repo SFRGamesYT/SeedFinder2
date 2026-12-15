@@ -48,6 +48,15 @@ public class Run {
         if(results.putIfAbsent(row.seed(),row)!=null)throw new IllegalStateException("duplicate committed seed "+row.seed());
         if(row.reason().equals("candidate"))hits++;
     }
+    JsonObject verify(long seed)throws Exception{
+        long ts=System.nanoTime();
+        var w=World.open(seed);
+        try{
+            var s=new Survey(w);s.run();
+            s.row.put("seconds",Report.r((System.nanoTime()-ts)/1e9));
+            return Survey.json.toJsonTree(s.row).getAsJsonObject();
+        }finally{w.finish();}
+    }
     void load()throws Exception{
         var fp=dir.resolve("fingerprint.txt");
         if(!Files.exists(fp)){
@@ -82,6 +91,7 @@ public class Run {
         if(next==end||limited()){output(next==end?"complete":"match limit");return;}
         output("starting");
         World.boot();
+        if(Boolean.parseBoolean(System.getProperty("sharedResources","true")))World.preload();
         Gate gate=list==null?new Gate(World.open(0),threads):null;
         // At most one speculative native batch. No world generation, mutable
         // fortress pieces or checkpoint writes are permitted in the producer.
@@ -104,17 +114,45 @@ public class Run {
             }
             long verify=System.nanoTime();var observations=new ArrayList<JsonObject>();
             int worlds=0;long cursor=from;
-            for(long seed:b.seeds()){
-                if(Files.exists(stopFile)||limited())break;
-                if(dir.toFile().getUsableSpace()<2147483648L)throw new IOException("low disk");
-                long ts=System.nanoTime();var w=World.open(seed);var s=new Survey(w);s.run();w.finish();
-                s.row.put("seconds",Report.r((System.nanoTime()-ts)/1e9));
-                var m=Survey.json.toJsonTree(s.row).getAsJsonObject();
-                worlds++;cursor=list!=null?cursor+1:seed+1;
-                if(list!=null||s.row.containsKey("entries")){
-                    observations.add(m);accept(m);
+            int par=Math.max(1,Math.min(Integer.getInteger("verifyParallel",1),b.seeds().size()));
+            if(par==1){
+                for(long seed:b.seeds()){
+                    if(Files.exists(stopFile)||limited())break;
+                    if(dir.toFile().getUsableSpace()<2147483648L)throw new IOException("low disk");
+                    var m=verify(seed);
+                    worlds++;cursor=list!=null?cursor+1:seed+1;
+                    if(list!=null||m.has("entries")){
+                        observations.add(m);accept(m);
+                    }
+                    System.out.println("world "+seed+" "+m.get("status")+" "+m.get("seconds")+"s");
                 }
-                System.out.println("world "+seed+" "+s.row.get("status")+" "+s.row.get("seconds")+"s");
+            }else{
+                var ex=Executors.newFixedThreadPool(par,r->{var th=new Thread(r,"verify");th.setDaemon(true);return th;});
+                try{
+                    var seeds=b.seeds();
+                    var pending=new java.util.ArrayDeque<java.util.concurrent.Future<JsonObject>>();
+                    int submitted=0,finished=0;
+                    boolean halt=false;
+                    while(finished<seeds.size()){
+                        while(!halt&&pending.size()<par&&submitted<seeds.size()){
+                            if(Files.exists(stopFile)||limited()){halt=true;break;}
+                            if(dir.toFile().getUsableSpace()<2147483648L)throw new IOException("low disk");
+                            final long seed=seeds.get(submitted++);
+                            pending.add(ex.submit(()->verify(seed)));
+                        }
+                        if(pending.isEmpty())break;
+                        JsonObject m;
+                        try{m=pending.poll().get();}
+                        catch(ExecutionException e){var c=e.getCause();if(c instanceof Exception x)throw x;if(c instanceof Error x)throw x;throw e;}
+                        long seed=Long.parseLong(m.get("seed").getAsString());
+                        worlds++;cursor=list!=null?cursor+1:seed+1;
+                        if(list!=null||m.has("entries")){
+                            observations.add(m);accept(m);
+                        }
+                        System.out.println("world "+seed+" "+m.get("status")+" "+m.get("seconds")+"s");
+                        finished++;
+                    }
+                }finally{ex.shutdownNow();}
             }
             if(worlds==b.seeds().size())cursor=until;
             if(cursor==from)break;

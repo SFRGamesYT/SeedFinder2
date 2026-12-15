@@ -119,6 +119,7 @@ class Survey {
     }
     static void mainRun(String[] args)throws Exception{
         World.boot();
+        if(Boolean.parseBoolean(System.getProperty("sharedResources","true")))World.preload();
         try(var writer=Files.newBufferedWriter(Path.of(args[1]),StandardOpenOption.CREATE_NEW)){
             for(var line:Files.readAllLines(Path.of(args[0]))){
                 if(line.isBlank())continue;

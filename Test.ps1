@@ -10,12 +10,12 @@ try{
     $cases | Set-Content case.txt -Encoding ascii
     $engines=if($CpuOnly){@('cpu')}else{@('cpu','gpu')}
     foreach($engine in $engines){
-        & "$build\$engine.exe" trace case.txt 320 > "$engine.txt"
+        & "$build\$engine.exe" trace case.txt 320 | Out-File "$engine.txt" -Encoding ascii
         if($LASTEXITCODE){throw "trace failed $engine"}
-        & "$build\$engine.exe" cap -600000000 50000 72 > "$engine.cap"
+        & "$build\$engine.exe" cap -600000000 50000 72 | Out-File "$engine.cap" -Encoding ascii
         if($LASTEXITCODE){throw "cap failed $engine"}
         if($Benchmark){
-            & "$build\$engine.exe" bench -600000000 262144 > "$engine.csv"
+            & "$build\$engine.exe" bench -600000000 262144 | Out-File "$engine.csv" -Encoding ascii
             if($LASTEXITCODE){throw "benchmark failed $engine"}
         }
     }

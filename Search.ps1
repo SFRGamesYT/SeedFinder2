@@ -3,7 +3,7 @@ param(
   [ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$Profile='recheck',
   [ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$RunName,
   [string]$List,[string]$Start,[string]$Stop,
-  [int]$TradeCap=-1,[int]$Gear=-1,[int]$Limit=-1,[int]$Threads=-1,[int]$Batch=-1,
+  [int]$TradeCap=-1,[int]$Gear=-1,[int]$Limit=-1,[int]$Threads=-1,[int]$Batch=-1,[int]$VerifyParallel=-1,
   [switch]$Strict,[switch]$Gpu,[switch]$SkipNetherGate
 )
 . "$PSScriptRoot\Env.ps1"
@@ -25,6 +25,7 @@ if($Gear -ge 0){$settings.gear=$Gear}
 if($Limit -ge 0){$settings.limit=$Limit}
 if($Threads -gt 0){$settings.threads=$Threads}
 if($Batch -gt 0){$settings.batch=$Batch}
+if($VerifyParallel -ge 0){$settings.verifyParallel=$VerifyParallel}
 if($Strict){$settings.playerMax=32}
 if($Gpu){$settings.nativeExe='gpu.exe'}
 if($SkipNetherGate){$settings.netherGate='false'}
@@ -33,6 +34,7 @@ foreach($k in 'btMax','playerMax','woodMax','entryMax','lavaMax'){
     if([int]$settings[$k] -lt 1 -or [int]$settings[$k] -gt 256){throw "$k must be 1 to 256"}
 }
 if([int]$settings.heap -lt 2 -or [int]$settings.heap -gt 20){throw 'Choose 2 to 20 GiB heap'}
+if([int]$settings.verifyParallel -lt 1 -or [int]$settings.verifyParallel -gt 8){throw 'verifyParallel must be 1 to 8'}
 $source=Get-ChildItem "$root\java","$root\native" -File | Sort-Object FullName
 $manifest=($source | Get-FileHash).Hash -join ','
 $buildId=Join-Path $build 'sources.txt'
@@ -42,7 +44,7 @@ if(!(Test-Path $buildId) -or (Get-Content $buildId -Raw).Trim() -ne $manifest -o
     . "$root\Env.ps1"
 }
 $params=@("-Xmx$($settings.heap)G","-XX:ActiveProcessorCount=$($settings.threads)")
-foreach($name in 'btMax','playerMax','entryMax','woodMax','lavaMax','gear','cap','threads','batch','limit','nativeExe','netherGate'){
+foreach($name in 'btMax','playerMax','entryMax','woodMax','lavaMax','gear','cap','threads','batch','limit','nativeExe','netherGate','verifyParallel'){
     $params+="-D$name=$($settings[$name])"
 }
 $env:SF_THREADS="$($settings.threads)"
@@ -56,7 +58,9 @@ if($settings.list){
     $range=@([string]$settings.start,[string]$settings.stop)
     $cfg+='|range|'+($range -join '|')
 }
-$hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($cfg)))
+$sha=[Security.Cryptography.SHA256]::Create()
+try{$bytes=$sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($cfg))}finally{$sha.Dispose()}
+$hash=-join ($bytes|ForEach-Object{$_.ToString('X2')})
 $folder=Join-Path $root "runs\$RunName"
 New-Item -ItemType Directory -Force $folder|Out-Null
 if(!(Test-Path -LiteralPath "$folder\config.txt")){

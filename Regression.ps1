@@ -1,6 +1,6 @@
 param([Parameter(Mandatory)][string]$SurveyFile,[Parameter(Mandatory)][string]$OutputFolder)
 $ErrorActionPreference='Stop'
-$worlds=Get-Content -LiteralPath $SurveyFile | ConvertFrom-Json -Depth 64
+$worlds=Get-Content -LiteralPath $SurveyFile | ConvertFrom-Json
 $truth=@{}
 foreach($w in $worlds){if($truth.ContainsKey($w.seed)){throw 'Duplicate generated seed'};$truth[$w.seed]=$w}
 if($truth.Count -ne 55){throw "Expected 55 worlds, got $($truth.Count)"}
