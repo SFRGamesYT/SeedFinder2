@@ -1,5 +1,27 @@
 # SeedFinder2 — decisions and evidence
 
+## 2026-12-15 independent review
+
+- **Preliminary surface remains diagnostic.** The installed 26.3 Overworld density
+  functions supply the spline data at build time. The CUDA tests compare raw float
+  bits against independent game samplers. A positive coarse density says nothing
+  conclusive about collision faces or water at the final surface. Keep the full
+  121-chunk envelope and use generated terrain for production spawn.
+- **Zero placement attempts are conclusive under the existing survey rules.**
+  The same signed seed, actual spawn, horizontal radius, chunk position and
+  vanilla frequency check feed both paths. Moving this pure computation forward
+  does not change the order of chunk requests for worlds with an attempt. Only
+  range mode skips the later checks when the set is empty. A placement alone
+  cannot establish that a real chest generated.
+- **One verification pool per run.** Recreating the executor every batch lost
+  the per-thread cache and left 49 preload directories in the baseline GPU job.
+  Bound the number of tasks in flight by both worker count and remaining candidate
+  slots. Pending work drains in input order before the next Nether gate. Join
+  workers before releasing each job's resource manager and storage lock.
+- **Regression policy stays strict.** Same-world selector comparisons distinguish
+  selector errors from variation across separately generated worlds. A change
+  in a historical spawn still fails the existing 27-row comparison.
+
 ## 2026-12-15 — OpenCode takeover bootstrap
 
 - **Do not rewrite or restart the project.** Existing code, baseline runs and fixtures are kept. `build/` and `runs/` stay untracked.

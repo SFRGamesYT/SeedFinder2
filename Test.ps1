@@ -28,6 +28,11 @@ try{
     }
     $vm=@('-Xmx5G','-XX:ActiveProcessorCount=8')
     Invoke-Checked java ($vm+@('Oracle','case.txt','cpu.txt','320'))
+    Invoke-Checked javac @('-encoding','UTF-8','-d','.',"$root\tests\TerrainOracle.java")
+    $gpu=if($CpuOnly){'-'}else{"$build\gpu.exe"}
+    $terrain=@('-cp',"$env:CLASSPATH;.",'TerrainOracle',"$root\fixtures\seeds.txt","$build\cpu.exe",$gpu)
+    if($Worlds){$terrain+='worlds'}
+    Invoke-Checked java ($vm+$terrain)
     $argsGate=@("-DnativeExe=$build\cpu.exe","-DgpuExe=$build\gpu.exe",'-DnetherGate=true')
     if(!$CpuOnly){$argsGate+='-Dcompare=true'}
     $argsGate+=@('Gate',"$root\fixtures\seeds.txt",'kept.txt')
@@ -38,6 +43,8 @@ try{
     if($Worlds){
         Invoke-Checked java ($vm+@('Survey',"$root\fixtures\seeds.txt",'generated.jsonl'))
         Invoke-Checked java ($vm+@('Report','generated.jsonl','reports','0'))
+        Invoke-Checked javac @('-encoding','UTF-8','-d','.',"$root\tests\LimitRegression.java")
+        Invoke-Checked java ($vm+@('-cp',"$env:CLASSPATH;.",'LimitRegression'))
         & "$root\Regression.ps1" -SurveyFile "$test\generated.jsonl" -OutputFolder "$test\reports"
         foreach($seed in Get-Content reports/seeds.txt){if($seed -notin $kept){throw "gate missed $seed"}}
     }

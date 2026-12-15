@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <thread>
 #ifdef __CUDACC__
 #include <cuda_runtime.h>
@@ -83,6 +84,8 @@ static void spawnScan(int radius){
         cout<<p.x<<' '<<p.y<<' '<<p.z<<' '<<p.step;
         for(int k=0;k<cells;k++){
             auto h=hits[i*cells+k];
+            // Treasure chest X is congruent to 9 mod 16, so zero is a safe
+            // sentinel even for chunk x=0.
             if(h.x)cout<<' '<<h.x<<' '<<h.z<<' '<<I(h.loot.rng)<<' '<<h.loot.iron<<' '<<h.loot.gold<<' '<<h.loot.tnt;
         }
         cout<<'\n';
@@ -124,6 +127,7 @@ template<typename F> static void parallel(int n,F fn){
 struct Origin { I seed;int x,z; };
 #ifdef __CUDACC__
 #include "origin.cuh"
+#include "terrain.cuh"
 #endif
 // The server tries an 11x11 spiral of chunks about its noise-derived origin.
 // Every block in those chunks plus the full fallback is allowed here.
@@ -227,12 +231,13 @@ int main(int argc,char** argv){
         else if(argc==3&&string(argv[1])=="window")window(stoi(argv[2]));
 #ifdef __CUDACC__
         else if(argc==3&&string(argv[1])=="seed-window")window(stoi(argv[2]),true);
+        else if(argc==2&&string(argv[1])=="surface")terrain::tiles();
 #endif
         else if(argc==4&&string(argv[1])=="trace")trace(argv[2],stoi(argv[3]));
         else if(argc==5&&string(argv[1])=="cap")batch(stoll(argv[2]),stoi(argv[3]),2,stoi(argv[4]),1,true);
         else if(argc==4&&string(argv[1])=="bench"){
             for(int k=0;k<4;k++)batch(stoll(argv[2]),stoi(argv[3]),min(k,2),k==3?256:72,6,false);
-        }else throw runtime_error("spawn radius | window radius | seed-window radius (GPU) | chests | trace file trades | bench first count | cap first count trades");
+        }else throw runtime_error("spawn radius | window radius | seed-window radius (GPU) | surface (GPU) | chests | trace file trades | bench first count | cap first count trades");
         return 0;
     }catch(const exception& e){cerr<<e.what()<<'\n';return 1;}
 }

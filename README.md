@@ -6,11 +6,12 @@ A Windows seed scanner for vanilla **Minecraft Java 26.3**. Stage 1 is implement
 
 Double-click **Start-Resume.cmd**. Press Enter to recheck the saved 55 seeds. Option 4 is a bounded 256-seed smoke test. Options 2 and 3 are long searches. Choose the same option again to resume. **Pause.cmd** asks the worker to finish its current verification and commit the completed prefix. **Count-Seeds.cmd** shows the last selected run and waits for a key. No servers are started for players. There is no publication step.
 
-PowerShell 7 commands from the repo root follow.
+Run these commands from the repo root in Windows PowerShell 5.1 or PowerShell 7.
 
 ```powershell
 .\Build.ps1
 .\Test.ps1
+.\Test.ps1 -Worlds
 .\Search.ps1 -Profile smoke
 .\Search.ps1 -Profile recheck
 .\Search.ps1 -Profile recheck -List .\fixtures\Latest-21.txt -RunName latest
@@ -18,10 +19,13 @@ PowerShell 7 commands from the repo root follow.
 .\Search.ps1 -Profile recheck -Strict -RunName strict
 .\Search.ps1 -Profile smoke -Gpu -Batch 128 -RunName cuda-smoke
 .\Search.ps1 -Profile full -Start -600000000 -Stop -599950000 -Batch 4096 -RunName sample50k
+.\Search.ps1 -Profile full -Start -600000000 -Stop -599950000 -Batch 4096 -Gpu -RunName sample50k_gpu
 .\Test.ps1 -Worlds -Benchmark
 ```
 
-The last test rebuilds and runs the oracle, native microbenchmarks, the fixed 50,000-seed **filter** benchmark and a fresh independent recheck of all 55 fixtures. To run the two long profiles explicitly, use one of these commands. Rerun exactly the same command to resume.
+The basic suite compares four CUDA terrain functions against the pinned game. `-Worlds` also tests spawn selection on actual generated terrain, surveys the 55 fixtures, checks the match limit and replays the historical regression. `-Benchmark` adds native microbenchmarks and the fixed 50,000-seed **filter** benchmark. The two bounded search examples measure the full pipeline. Use a fresh run name after source changes.
+
+To run the two long profiles explicitly, use one of these commands. Rerun exactly the same command to resume.
 
 ```powershell
 .\Search.ps1 -Profile continuation
@@ -32,11 +36,11 @@ The previous independent run covered [400000000, 500000000). The old main range 
 
 ## Setup
 
-- PowerShell 7, JDK 25, VS 2022 Build Tools with C++ x64 and the Windows SDK. CUDA 13.4 and an RTX 4060 (sm_89) for the GPU build. Build with `.\Build.ps1 -CpuOnly` and test with `.\Test.ps1 -CpuOnly` to omit CUDA.
+- The launchers use the Windows PowerShell 5.1 executable shipped with Windows. Builds require JDK 25, VS 2022 Build Tools with C++ x64 and the Windows SDK. The GPU build targets CUDA 13.4 and an RTX 4060 (sm_89). Build with `.\Build.ps1 -CpuOnly` and test with `.\Test.ps1 -CpuOnly` to omit CUDA.
 - The scripts find Microsoft JDK 25 in `$HOME\.jdks\ms-25*`, the VS installation via vswhere, the SDK under Windows Kits 10 and nvcc on PATH. Set SF_JDK and SF_LOOM to override the JDK and the Loom version directory. Use the same PowerShell version for the tests and the launchers.
 - Supply an existing vanilla Fabric Loom cache under `$HOME\.gradle\caches\fabric-loom\26.3`. Both `minecraft-server.jar` and `minecraft-extracted_server.jar` are checked against the pinned digests before use. Server libraries come from the local bundle. No Minecraft data is distributed.
 - Only Java Edition 26.3 is supported. No cubiomes dependency. The old pinned revision could not be independently established as suitable here. This build uses Mojang's own noise and structure generation instead.
-- Java runs under build in a fresh directory, with offline services, no login listener and no Minecraft save path. Each world gets new storage, dimensions, random sequences, registry loading and a fresh server instance. Only successfully closed, job-created temporary worlds are removed. A failed job can retain diagnostic files under build. Java may warn about JOML Unsafe access.
+- Java runs under build in a fresh directory, with offline services, no login listener and no Minecraft save path. Each worker caches the base registries and datapack for the job. Every seed gets fresh storage, dimension bindings, random sequences and a server instance. `-VerifyParallel 4` is the default and accepts 1 through 8. Successfully closed job-created worlds and preload directories are removed. A failed job can retain diagnostic files under build. Java may warn about JOML Unsafe access.
 
 ## Profiles and recovery
 
@@ -65,6 +69,12 @@ Coordinates use X Y Z. A wood coordinate is followed by @ and horizontal distanc
 The heuristic estimates trade time at six seconds per wave of ten adults, Overworld horizontal travel at 5.6 blocks/s and Nether travel at 4 blocks/s. It adds 0.45 seconds per block of Nether elevation, 0.2 per block between treasure and entry, 0.75 per cast block, two seconds for no TNT and one second for under seven treasure gold. These are ranking assumptions. Time gathering resources, moving around walls, waiting for piglins, finding water and lighting the portal can dominate the result. See the raw coordinates before practising.
 
 ## Implementation and evidence
+
+### Why the search still uses vanilla
+
+CUDA finds the origin chunk and possible treasure. The server then resolves the actual spawn using generated terrain. Its first usable column can depend on water, trees, structures and collision shapes. The new CUDA preliminary surface calculation is an input to terrain generation. It cannot determine the final standable block. The native spawn selector currently needs those block flags supplied separately.
+
+In range mode a world with no placement attempt inside the actual spawn radius skips the barter simulation and randomized player-start checks. Other survivors still need biome, chest, portal and Nether checks. List mode always retains full diagnostics. See [the terrain checks](docs/SPAWN-CUDA.md) for the two independent tests and [the bounded benchmarks](docs/BENCHMARKS.md) for timings.
 
 - Native C++17 and CUDA share signed-seed-safe arithmetic for Java's legacy LCG, salted random spread, weighted Nether selection order, xoroshiro128++, sequence-key mixing, bounded draws and loot amounts. Enchant rolls consume extra draws. The full seed is used for every case. Legacy truncation occurs only inside the LCG.
 - The treasure window surrounds the actual 26.3 generator origin and covers the server's 11×11 spawn chunk spiral plus the configured distance. It evaluates all possible treasure chunks. The pinned decoration step and index give 30000, worldgen uses xoroshiro and the chest itself uses a seeded legacy generator. A zero loot seed is retained. The native test checks actual unpacked chests.

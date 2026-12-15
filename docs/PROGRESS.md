@@ -1,5 +1,73 @@
 # SeedFinder2 — verified progress
 
+## Independent review on 2026-12-15
+
+Starting checkout was `main` at `fc59526`, ten commits ahead of the local
+`origin/main` reference at `8d293f7`. The handoff's `e08ea92` differs by the
+handoff document alone. Preserved the two pending edits to the seventh fixture
+and the chest sentinel comment. The project instructions were available in the
+user's Downloads folder. The original 55-row CSV was in the sibling outputs folder.
+
+### Reproduced and extended
+
+- Ran `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test.ps1 -Worlds`
+  before changes and after a fresh build. Both runs passed the unchanged strict
+  27-row regression, 56 generated chests, 18 portal checks and 180,480 barter
+  comparisons. Evidence under `build/tests/` is in
+  `fc481023cd21442a808cd6e9ae8f2c14` and `f3d934b165c3417abb0fb92f66bfb6d1`.
+- Both surveys matched all 55 original classifications including six candidates.
+  Relative to the CSV the first differed in spawn Y for 1053620 (73 to 69).
+  The second differed for 518233 (72 to 68). Neither changed X/Z or loot.
+  These are independent surveys. A candidate still needs actual practice.
+- The rebuilt CPU and RTX 4060 matched all seven synthetic rows, four window
+  boundaries and 63 real-world spawn and potential-loot rows. CUDA matched
+  the four registered density functions across 33,280 columns. See
+  [SPAWN-CUDA.md](SPAWN-CUDA.md) for the exact boundary of that result.
+- Reproduced the four-worker `-Limit 1` overrun on six candidates. The first
+  journal used to commit four. The fixed run committed one, then resumed at
+  index one and returned the same six ranked seeds with `-Limit 0`. A test
+  replays fresh survey rows through the scheduler and on-disk journal.
+- Range verification now checks placement attempts at true spawn before
+  enumerating player starts or simulating barter. Each worker retains its base
+  registries across batches. Successful runs close their preload directories.
+  The three desktop launchers use Windows PowerShell 5.1. Count, menu quit and
+  an isolated pause request were exercised from another directory.
+
+### Replaying the spawn-height variation
+
+With resource sharing disabled, repeated fresh worlds had different vegetation
+over the same X/Z. In the first eight repeats of -568888923 the server spawned
+above grass at Y64 once and above oak leaves at Y69 seven times. For 518233
+the top spruce leaves were at Y67 or Y71. A second series with the included
+probe saw Y69, Y73, Y74 and Y76 for 1053620. Coordinates X and Z remained
+fixed for these probes. This identifies changes in the blocks supporting spawn.
+The reason decoration varies across fresh generations is still unresolved.
+
+After building, run the optional probe from the repository root. The last
+argument is the number of repeats per seed, between 1 and 16.
+
+```powershell
+. .\Env.ps1
+$probe=New-Item -ItemType Directory "$build\tests\$([guid]::NewGuid().ToString('N'))"
+Push-Location $probe
+try {
+    Invoke-Checked javac @('-encoding','UTF-8','-d','.',"$root\tests\SpawnReplay.java")
+    Invoke-Checked java @('-Xmx5G','-XX:ActiveProcessorCount=8','-DsharedResources=false','-cp',".;$env:CLASSPATH",'SpawnReplay','8')
+} finally { Pop-Location }
+```
+
+### Next steps
+
+1. Compare CUDA base 3D noise and sloped cheese with registered vanilla samplers.
+   Keep the preliminary surface command diagnostic until full block flags are
+   available. Neither the new surface nor the offline selector rejects any seed.
+2. Continue checking variation in terrain decoration and spawn height across
+   repeated fresh worlds. Keep the existing strict regression.
+3. Use a new run name for this source revision. The [bounded measurements](BENCHMARKS.md)
+   do not represent a resumed full-range search.
+
+## Earlier OpenCode notes
+
 Updated 2026-12-15 (OpenCode takeover session). Only facts actually inspected or executed in this checkout are recorded here; historical baseline numbers are labelled as such.
 
 ## Checkout and toolchain (verified this session)

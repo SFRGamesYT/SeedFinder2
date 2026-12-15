@@ -2,6 +2,48 @@
 
 Hardware: Ryzen 7 5800X (8 cores/16 threads), RTX 4060 8 GB, 32 GB RAM, Windows. CUDA 13.4, Microsoft JDK 25.0.4.1, VS 2022 Build Tools.
 
+## Independent full GPU runs on 2026-12-15
+
+Both measurements used the same installed Java 26.3 server, four verification
+workers, eight active Java processors, 5 GiB heap, no trade cap and prebuilt
+binaries. Wall time includes the Windows PowerShell 5.1 launch. To repeat, use a
+fresh run name after building.
+
+```powershell
+.\Build.ps1
+.\Search.ps1 -Profile full -Start -600000000 -Stop -599950000 -Batch 4096 -VerifyParallel 4 -Gpu -RunName gpu50k_repeat
+```
+
+| Metric | Before, gpu50k_review_153103 | After, gpu50k_after_154229 |
+| --- | ---: | ---: |
+| Wall seconds | 87.277 | 78.441 |
+| Seeds per wall second | 572.89 | 637.42 |
+| Runner status, seeds/s | 579.05 | 644.81 |
+| GPU origin and window, summed seconds | 2.750 | 2.622 |
+| Biome, summed seconds | 2.074 | 2.092 |
+| Nether, summed seconds | 11.106 | 11.288 |
+| Verification, summed seconds | 66.177 | 57.247 |
+| Preload folders left in the job | 49 | 0 |
+
+The 13 batches agreed with each other and the earlier CPU `benchmark_reset`
+counts. Of 50,000 seeds, 44,941 passed placement, 40,497 passed iron, 2,819
+passed biome and 136 passed the Nether gate. Comparing both GPU logs row by
+row gave the same 136 ordered seed and status pairs. Of these, 125 lacked
+generated treasure in range of actual spawn, one fell short on iron and ten
+lacked an entry layout. There were zero candidates.
+
+The second run reused workers and checked for placement attempts immediately
+after true spawn. Its observed wall time was 10.1% lower. One pair cannot
+isolate the effect of each change or establish a stable speedup. The CUDA
+surface diagnostic was outside both timed searches. The GPU preparation stage
+overlaps other work, so summed stage times do not measure wall time.
+
+The separate `PrepBench` comparison of the rebuilt binaries checked every
+ordered origin and window line on the same 50,000 seeds. There were zero
+differences. Java origin plus CPU window took 12.970 s in summed preparation
+time and CUDA took 2.358 s. This measurement excludes downstream checks.
+The local log is `build/tests/36a76c2fd8fa46f8b8786e42914d30e3/prep.log`.
+
 ## Historical baseline (from `runs/benchmark50k`, 2026-12-14 handover; not re-run in this session)
 
 | Item | Value |

@@ -3,7 +3,7 @@
 ## Corrected starting point
 
 `native/main.cpp` is already compiled by NVCC into `gpu.exe`. `Gate.prepare()`
-invokes its `window <radius>` command when searching with `-Gpu`. It uses
+invokes `seed-window <radius>` through `gpuPrepare` when searching with `-Gpu`. It uses
 the shared `core.hpp` implementation of placement and initial treasure loot.
 The correct invocation is `window 32`, not `window 0 5`.
 
@@ -68,8 +68,11 @@ unsuccessful chunks permit fallback. Otherwise output is `seed x y z step`
 for placement attempts. These are potential chests, pending biome and physical
 generation. RNG zero requires special handling before treating loot as final.
 
-`Test-Spawn.ps1` passed six synthetic cases on each backend including the
-last spiral chunk, fallback, water, and negative-coordinate treasure placement.
+`Test-Spawn.ps1` checks seven complete output rows on each backend, including
+the last spiral chunk, fallback, water, negative coordinates and the chunk-zero
+loot fixture. Four additional checks exercise the inclusive left and right
+treasure-window boundaries. The native output for seed 7376 at chunk (0,0)
+is checked against the game RNG and buried treasure loot table.
 
 ## Seed-to-origin path in range searches
 
@@ -89,3 +92,44 @@ This origin is the spiral center, not a player spawn. The remaining dependency
 for the spawn kernel is generating the terrain block predicates, including
 fluids and collision surfaces. Range searches still use the conservative window
 and Java biome, Nether and world checks.
+
+## Preliminary surface on CUDA
+
+`gpu.exe surface` accepts 1 to 1,024 lines of `seed minBlockX minBlockZ`.
+Each line requests a 16 by 16 tile, in X-major order with Z varying fastest.
+It emits 256 rows per tile. The first three fields are signed raw binary32
+bits for offset, factor and jaggedness. The fourth is the integer preliminary
+surface level. Use a normal, newly generated 26.3 Overworld with no blending.
+
+```powershell
+.\Build.ps1
+'-548859918 -32 32' | .\build\gpu.exe surface
+.\Test.ps1 -Worlds
+```
+
+`native/TerrainTables.ps1` extracts three nested cubic spline tables at build
+time from the hash-checked server into ignored `build/terrain-tables.cuh`.
+`native/terrain.cuh` reuses the first 38 noise layers from the origin code,
+keeping fractional quart offsets for arbitrary block coordinates. It evaluates
+the splines with the game's float operation order, applies the gradient and
+slides, then scans downward in eight-block steps for strictly positive density.
+Keep FMA contraction disabled. The upper bound uses floor even for negative Y.
+
+### Independent checks
+
+- `tests/TerrainOracle.java` obtains the registered density functions from the
+  game and samples them with the seed's `RandomState`. The 130 tiles cover the
+  55 fixture origins, eight signed edge and shared-low-bit cases, 64 deterministic
+  random tiles, a tile crossing zero and two world-border tiles.
+- `-Worlds` also extracts block flags from 63 actual worlds. Bit 2 uses the
+  game's `OCEAN_FLOOR.isOpaque()` predicate. Fluid and collision checks use the
+  generated block state and position. Both executables receive the same columns.
+  Expected rows use the server's stored spawn, `PlayerSpawnFinder`, vanilla
+  placement, decoration RNG and loot. This checks all returned attempts for
+  these worlds. Physical chest existence remains a separate survey check.
+
+The two checks isolate different parts of the pipeline. Neither feeds preliminary
+height into the selector. Final density, aquifers, surface materials, structures,
+carvers and decoration can change the actual block flags. Next compare the base
+3D noise and sloped-cheese fields at density lattice points before attempting
+final density interpolation. Keep the full spawn window while these are unresolved.

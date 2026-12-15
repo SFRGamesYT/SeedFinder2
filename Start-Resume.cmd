@@ -1,5 +1,5 @@
 @echo off
-pwsh.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0Control.ps1" menu
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0Control.ps1" menu
 set "ec=%errorlevel%"
 pause
 exit /b %ec%

@@ -1,5 +1,11 @@
 # SeedFinder2 handoff for Codex
 
+**Follow-up on 2026-12-15.** The independent checkout review, additional tests,
+runner fixes and bounded GPU measurements are in [PROGRESS.md](docs/PROGRESS.md)
+and [BENCHMARKS.md](docs/BENCHMARKS.md). See [SPAWN-CUDA.md](docs/SPAWN-CUDA.md)
+for the new seed-derived preliminary surface stage. The snapshot below records
+the earlier starting point.
+
 Snapshot: 2026-12-15, branch `main`, HEAD `e08ea92`. Local commits are ahead of `origin/main`; **do not push**. This document distinguishes production behavior from prototype components and test evidence. User goal: a high-quality, eventually fully CUDA-native Minecraft Java 26.3 seed search **without Java verification during production searches**. Differential testing against vanilla during development is still essential. Prefer correctness over an unproved fast rejection; maximize measured seeds/s. Do not start a full 2.1-billion-seed scan, discard results, or touch `context/`.
 
 ## Repository and actual implementation

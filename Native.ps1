@@ -1,5 +1,9 @@
 param([switch]$CpuOnly)
 $ErrorActionPreference='Stop'
+if(!$CpuOnly){
+    . "$PSScriptRoot\Env.ps1"
+    & "$root\native\TerrainTables.ps1" -Server $mc -OutputFile "$build\terrain-tables.cuh"
+}
 $vswhere=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vs= & $vswhere -latest -products '*' -version '[17,18)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if(!$vs){throw 'Install the VS 2022 C++ x64 build tools'}

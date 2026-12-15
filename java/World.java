@@ -37,23 +37,35 @@ final class World extends DedicatedServer {
     // Load the datapack, registries and initial world data once per thread, so
     // every later world on that thread only pays for its own seed and levels.
     static boolean sharedResources(){return Boolean.parseBoolean(System.getProperty("sharedResources","true"));}
+    // One CLI process owns one job. Workers are joined before closing their
+    // cached stems, and no prior job's temporary directories are enumerated.
+    static final Queue<Factory> resources=new java.util.concurrent.ConcurrentLinkedQueue<>();
     static final ThreadLocal<Factory> factory=ThreadLocal.withInitial(()->{
-        try{return new Factory();}catch(Exception ex){throw new RuntimeException(ex);}
+        try{var f=new Factory();resources.add(f);return f;}catch(Exception ex){throw new RuntimeException(ex);}
     });
+    static void finishResources()throws Exception{
+        factory.remove();
+        for(Factory f;(f=resources.poll())!=null;){
+            try(var access=f.access;var stem=f.stem){}
+            removeTemporary(f.home,"sf-preload-");
+        }
+    }
     static void preload()throws Exception{
         if(!sharedResources())return;
         if(services==null)throw new IllegalStateException("World.boot() first");
         factory.get();
     }
     static final class Factory {
+        final Path home;
+        final LevelStorageAccess access;
         final WorldStem stem;
         final WorldLoader.DataLoadContext context;
         final Method createData;
         final LayeredRegistryAccess<RegistryLayer> baseRegistries;
         Factory()throws Exception{
             if(services==null)throw new IllegalStateException("World.boot() first");
-            var home=Files.createTempDirectory(Path.of(".").toAbsolutePath().normalize(),"sf-preload-");
-            var access=LevelStorageSource.createDefault(home).validateAndCreateAccess("level");
+            home=Files.createTempDirectory(Path.of(".").toAbsolutePath().normalize(),"sf-preload-");
+            access=LevelStorageSource.createDefault(home).validateAndCreateAccess("level");
             var repo=ServerPacksSource.createPackRepository(access);
             var file=Files.writeString(home.resolve("server.properties"),"level-seed=0\nonline-mode=false\nview-distance=2\nsimulation-distance=2\n");
             var settings=new DedicatedServerSettings(file);
@@ -124,7 +136,10 @@ final class World extends DedicatedServer {
         for(var level:getAllLevels())level.close();
         if(!shared)stem.close();
         access.close();
-        if(!home.getParent().equals(Path.of(".").toAbsolutePath().normalize())||!home.getFileName().toString().startsWith("sf-world-"))throw new AssertionError();
+        removeTemporary(home,"sf-world-");
+    }
+    private static void removeTemporary(Path home,String prefix)throws Exception{
+        if(!home.getParent().equals(Path.of(".").toAbsolutePath().normalize())||!home.getFileName().toString().startsWith(prefix))throw new AssertionError();
         try(var files=Files.walk(home)){
             for(var path:files.sorted(Comparator.reverseOrder()).toList())Files.delete(path);
         }
@@ -139,7 +154,7 @@ final class World extends DedicatedServer {
                 w.finish();
                 System.out.println("finished "+(System.nanoTime()-t)/1e9);
             }
-            System.exit(0);
+            finishResources();System.exit(0);
         }catch(Throwable e){e.printStackTrace();System.exit(1);}
     }
 }

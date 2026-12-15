@@ -76,7 +76,16 @@ class Survey {
         for(int i=1;i<obs.size();i++)if(!obs.get(i).equals(obs.get(i-1)))obRolls.add(i);
         row.put("obsidianRolls",obRolls);
     }
-    boolean treasure()throws Exception{
+    List<BlockPos> placements(){
+        var attempts=new ArrayList<BlockPos>();
+        for(int x=(spawn.getX()-btMax)>>4;x<=(spawn.getX()+btMax)>>4;x++)
+        for(int z=(spawn.getZ()-btMax)>>4;z<=(spawn.getZ()+btMax)>>4;z++){
+            var p=new BlockPos(x*16+9,0,z*16+9);
+            if(dist(p,spawn)<=btMax&&FrequencyReductionMethod.LEGACY_TYPE_2.shouldGenerate(seed,0,x,z,.01f))attempts.add(p);
+        }
+        return attempts;
+    }
+    boolean treasure(List<BlockPos> attempts)throws Exception{
         int r=ow.getGameRules().get(GameRules.RESPAWN_RADIUS);
         for(int x=spawn.getX()-r;x<=spawn.getX()+r;x++)for(int z=spawn.getZ()-r;z<=spawn.getZ()+r;z++){
             var p=(BlockPos)candidate.invoke(null,ow,x,z);
@@ -84,12 +93,8 @@ class Survey {
         }
         row.put("validStarts",starts.size());row.put("radius",r);
         var loot=new ArrayList<Map<String,Object>>();row.put("treasure",loot);
-        int tested=0;
-        for(int x=(spawn.getX()-btMax)>>4;x<=(spawn.getX()+btMax)>>4;x++)
-        for(int z=(spawn.getZ()-btMax)>>4;z<=(spawn.getZ()+btMax)>>4;z++){
-            var p=new BlockPos(x*16+9,0,z*16+9);
-            if(dist(p,spawn)>btMax||!FrequencyReductionMethod.LEGACY_TYPE_2.shouldGenerate(seed,0,x,z,.01f))continue;
-            tested++;
+        for(var p:attempts){
+            int x=p.getX()>>4,z=p.getZ()>>4;
             for(var pos:ow.getChunk(x,z).getBlockEntitiesPos()){
                 if(pos.getX()!=p.getX()||pos.getZ()!=p.getZ())continue;
                 if(ow.getBlockEntity(pos) instanceof ChestBlockEntity c&&BuiltInLootTables.BURIED_TREASURE.equals(c.getLootTable())){
@@ -99,16 +104,24 @@ class Survey {
                 }
             }
         }
-        row.put("placementAttempts",tested);
         if(treasures.isEmpty()){
             row.put("status",loot.isEmpty()?"no generated treasure in spawn radius":loot.stream().noneMatch(m->(int)m.getOrDefault("iron_ingot",0)>=7)?"under 7 iron":"player distance");
             return false;
         }
         row.put("status","treasure verified");return true;
     }
-    void run()throws Exception{
+    void run()throws Exception{run(false);}
+    void run(boolean range)throws Exception{
+        // The same placement test now runs immediately after world spawn.
+        // List surveys keep every diagnostic even when no placement is possible.
+        var attempts=placements();
+        row.put("placementAttempts",attempts.size());
+        if(range&&attempts.isEmpty()){
+            row.put("status","no generated treasure in spawn radius");
+            return;
+        }
         barter();
-        if(!treasure())return;
+        if(!treasure(attempts))return;
         explore();
     }
     void explore()throws Exception{
@@ -135,6 +148,6 @@ class Survey {
         }
     }
     public static void main(String[] args){
-        try{mainRun(args);System.exit(0);}catch(Throwable e){e.printStackTrace();System.exit(1);}
+        try{mainRun(args);World.finishResources();System.exit(0);}catch(Throwable e){e.printStackTrace();System.exit(1);}
     }
 }

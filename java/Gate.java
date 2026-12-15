@@ -132,7 +132,7 @@ class Gate {
                     System.out.println("fixed "+batch);
                 }
             }
-            gate.finish();System.exit(0);
+            gate.finish();World.finishResources();System.exit(0);
         }catch(Throwable t){t.printStackTrace();System.exit(1);}
     }
 }

@@ -93,9 +93,12 @@ __device__ inline I penalty(float value,int lo){
     I d=q<lo?lo-q:q>10000?q-10000:0;
     return d*d;
 }
+struct Shifted {double u,v;};
+__device__ inline Shifted shift(const Layer* l,double x,double z){
+    return {x+4*stack(l,0,3,x,0,z),z+4*stack(l,0,3,z,x,0)};
+}
 __device__ inline I fitness(const Layer* l,Point p){
-    double x=p.x>>2,z=p.z>>2;
-    double u=x+4*stack(l,0,3,x,0,z),v=z+4*stack(l,0,3,z,x,0);
+    auto [u,v]=shift(l,p.x>>2,p.z>>2);
     I d=penalty(stack(l,3,12,u,0,v),-1100)
        +penalty(fabsf(stack(l,12,15,u,0,v)),1600)
        +penalty(stack(l,15,19,u,0,v),-10000)

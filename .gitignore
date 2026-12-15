@@ -16,3 +16,6 @@
 *.log
 *.jfr
 /.opencode/fallback/
+/context/
+/cpu.txt
+__pycache__/

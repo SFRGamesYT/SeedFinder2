@@ -101,7 +101,7 @@ class Oracle {
             World.boot();
 
             var w=World.open(Long.parseLong(Files.readAllLines(Path.of(args[0])).getFirst()));
-            Sanity.frames();test(w,args);w.finish();System.exit(0);
+            Sanity.frames();test(w,args);w.finish();World.finishResources();System.exit(0);
         }catch(Throwable t){t.printStackTrace();System.exit(1);}
     }
 }
