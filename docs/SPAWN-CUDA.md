@@ -49,6 +49,26 @@ Thus the existing [-80,95] block envelope covers these chunk positions and
 the fallback. Reducing it to the origin chunk requires proving that chunk
 has a valid spawn; observing that in 55 fixtures is insufficient.
 
-Next: trace the column validity and heightmap dependencies in PlayerSpawnFinder,
-then implement their required terrain/noise inputs. Exact spawn generation is
-still Java-only. Java remains the differential test oracle during the port.
+## Native terrain-to-spawn path
+
+`build/gpu.exe spawn 32` runs one warp per job, with no JVM or verification
+pass. `32` is the inclusive horizontal treasure radius (1–256). Input is
+whitespace-separated, repeating `seed originChunkX originChunkZ fallbackY count`
+followed by `count` chunks in vanilla spiral order (1–121). Supply the resolved
+fallback height. Each chunk has 256 column strings in X-major, Z-inner order.
+Each character is one lowercase hexadecimal digit from Y=-64 upward:
+1 non-air, 2 material blocks motion, 4 fluid present, 8 full UP collision face.
+Combine bits; omit trailing air, using `0` for an empty column.
+
+`native/spawn.hpp` computes the three heightmaps and applies the Overworld
+`getLevelRespawnPos` fluid and support rules. Warp ballots preserve first-hit
+order. An exhausted partial spiral returns `seed need-terrain`; only 121
+unsuccessful chunks permit fallback. Otherwise output is `seed x y z step`
+(zero-based, fallback 121), then groups of `chestX chestZ rng iron gold tnt`
+for placement attempts. These are potential chests, pending biome and physical
+generation. RNG zero requires special handling before treating loot as final.
+
+`Test-Spawn.ps1` passed six synthetic cases on each backend including the
+last spiral chunk, fallback, water, and negative-coordinate treasure placement.
+The next dependency is generating the origin and block predicates from seeds
+on device. `Search.ps1` still uses the existing conservative window until then.

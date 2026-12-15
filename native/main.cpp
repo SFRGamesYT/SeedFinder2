@@ -1,4 +1,5 @@
 #include "core.hpp"
+#include "spawn.hpp"
 #include <vector>
 #include <string>
 #include <fstream>
@@ -31,6 +32,62 @@ __global__ void filterKernel(U start,int n,int kind,int cap,W *out){
 #endif
 using namespace std;
 using Clock=chrono::steady_clock;
+static void spawnScan(int radius){
+    if(radius<1||radius>256)throw runtime_error("spawn radius");
+    vector<spawn::Job> jobs;
+    vector<spawn::Column> columns;
+    vector<char> flags;
+    while(cin>>ws&&!cin.eof()){
+        spawn::Job j{};
+        if(!(cin>>j.seed>>j.cx>>j.cz>>j.fallbackY>>j.count)||
+           j.cx < -1875000||j.cx>1875000||j.cz < -1875000||j.cz>1875000||
+           j.count<1||j.count>spawn::chunks||jobs.size()>=4096||
+           columns.size()+256*j.count>4194304)throw runtime_error("spawn job or batch size");
+        j.first=int(columns.size());
+        for(int k=0;k<256*j.count;k++){
+            spawn::Column c{};
+            string f;
+            if(!(cin>>f)||f.size()>spawn::maxY-spawn::minY+1)throw runtime_error("invalid spawn column");
+            c.offset=W(flags.size());
+            c.length=W(f.size());
+            for(char ch:f){
+                int bits=ch>='0'&&ch<='9'?ch-'0':ch>='a'&&ch<='f'?ch-'a'+10:-1;
+                if(bits<0||(bits&&!(bits&spawn::NonAir)))throw runtime_error("invalid block flags");
+                flags.push_back(char(bits));
+            }
+            columns.push_back(c);
+        }
+        jobs.push_back(j);
+    }
+    int n=int(jobs.size()),reach=(radius+15)/16,cells=(2*reach+1)*(2*reach+1);
+    if(!n)throw runtime_error("empty spawn batch");
+    vector<spawn::Result> results(n);
+    vector<spawn::Hit> hits(n*cells);
+#ifdef __CUDACC__
+    Buffer<spawn::Job> j(n);Buffer<spawn::Column> c(columns.size());Buffer<char> f(flags.size());
+    Buffer<spawn::Result> r(n);Buffer<spawn::Hit> h(n*cells);
+    ck(cudaMemcpy(j.p,jobs.data(),j.bytes,cudaMemcpyHostToDevice));
+    ck(cudaMemcpy(c.p,columns.data(),c.bytes,cudaMemcpyHostToDevice));
+    ck(cudaMemcpy(f.p,flags.data(),f.bytes,cudaMemcpyHostToDevice));
+    spawn::kernel<<<(n+3)/4,128>>>(j.p,n,c.p,f.p,radius,reach,cells,r.p,h.p);
+    ck(cudaGetLastError());r.read(results.data());h.read(hits.data());
+#else
+    for(int i=0;i<n;i++){
+        auto p=results[i]=spawn::select(jobs[i],columns.data(),flags.data(),0);
+        if(p.step>=0)for(int k=0;k<cells;k++)hits[i*cells+k]=spawn::attempt(jobs[i].seed,p,radius,reach,k);
+    }
+#endif
+    for(int i=0;i<n;i++){
+        auto p=results[i];cout<<jobs[i].seed<<' ';
+        if(p.step<0){cout<<"need-terrain\n";continue;}
+        cout<<p.x<<' '<<p.y<<' '<<p.z<<' '<<p.step;
+        for(int k=0;k<cells;k++){
+            auto h=hits[i*cells+k];
+            if(h.x)cout<<' '<<h.x<<' '<<h.z<<' '<<I(h.loot.rng)<<' '<<h.loot.iron<<' '<<h.loot.gold<<' '<<h.loot.tnt;
+        }
+        cout<<'\n';
+    }
+}
 struct ChestInput { I seed; int x,z; };
 #ifdef __CUDACC__
 __global__ void chestKernel(const ChestInput* in,int n,Chest* out){
@@ -158,13 +215,14 @@ static void batch(I start,int n,int kind,int cap,int reps,bool list){
 int main(int argc,char** argv){
     try{
         ios::sync_with_stdio(false);
-        if(argc==2&&string(argv[1])=="chests")chests();
+        if(argc==3&&string(argv[1])=="spawn")spawnScan(stoi(argv[2]));
+        else if(argc==2&&string(argv[1])=="chests")chests();
         else if(argc==3&&string(argv[1])=="window")window(stoi(argv[2]));
         else if(argc==4&&string(argv[1])=="trace")trace(argv[2],stoi(argv[3]));
         else if(argc==5&&string(argv[1])=="cap")batch(stoll(argv[2]),stoi(argv[3]),2,stoi(argv[4]),1,true);
         else if(argc==4&&string(argv[1])=="bench"){
             for(int k=0;k<4;k++)batch(stoll(argv[2]),stoi(argv[3]),min(k,2),k==3?256:72,6,false);
-        }else throw runtime_error("trace file trades | bench first count | cap first count trades");
+        }else throw runtime_error("spawn radius | window radius | chests | trace file trades | bench first count | cap first count trades");
         return 0;
     }catch(const exception& e){cerr<<e.what()<<'\n';return 1;}
 }
