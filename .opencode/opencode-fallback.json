@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "allow_paid_fallbacks": true,
+  "allow_paid_fallbacks": false,
   "cooldown_seconds": 900,
   "retry_on_errors": [
     401,
@@ -48,8 +48,7 @@
   ],
   "agents": {
     "lead-engineer": {
-      "model": "gpt-4o",
-      "allow_paid": true,
+      "model": "google/gemini-3.8-flash",
       "fallback_models": [
         "opencode/deepseek-v4.1-flash-free",
         "opencode/flint-v1.1-free",
@@ -60,8 +59,7 @@
       ]
     },
     "vanilla-researcher": {
-      "model": "gpt-4o",
-      "allow_paid": true,
+      "model": "google/gemini-3.8-flash",
       "fallback_models": [
         "opencode/deepseek-v4.1-flash-free",
         "opencode/flint-v1.1-free",
@@ -71,8 +69,7 @@
       ]
     },
     "native-algorithm-engineer": {
-      "model": "gpt-4o",
-      "allow_paid": true,
+      "model": "opencode/deepseek-v4.1-flash-free",
       "fallback_models": [
         "google/gemini-3.8-flash",
         "opencode/flint-v1.1-free",
@@ -82,8 +79,7 @@
       ]
     },
     "cuda-engineer": {
-      "model": "gpt-4o",
-      "allow_paid": true,
+      "model": "opencode/deepseek-v4.1-flash-free",
       "fallback_models": [
         "google/gemini-3.8-flash",
         "opencode/flint-v1.1-free",
@@ -93,8 +89,7 @@
       ]
     },
     "overworld-specialist": {
-      "model": "gpt-4o",
-      "allow_paid": true,
+      "model": "google/gemini-3.8-flash",
       "fallback_models": [
         "opencode/deepseek-v4.1-flash-free",
         "opencode/flint-v1.1-free",
@@ -104,8 +99,7 @@
       ]
     },
     "nether-specialist": {
-      "model": "gpt-4o",
-      "allow_paid": true,
+      "model": "opencode/nemotron-3.5-lightning-free",
       "fallback_models": [
         "google/gemini-3.8-flash",
         "opencode/deepseek-v4.1-flash-free",
@@ -115,8 +109,7 @@
       ]
     },
     "route-specialist": {
-      "model": "gpt-4o",
-      "allow_paid": true,
+      "model": "opencode/mimo-v2.6-flash-free",
       "fallback_models": [
         "google/gemini-3.8-flash",
         "opencode/deepseek-v4.1-flash-free",
@@ -126,8 +119,7 @@
       ]
     },
     "independent-correctness-auditor": {
-      "model": "gpt-4o",
-      "allow_paid": true,
+      "model": "google/gemini-3.8-flash",
       "fallback_models": [
         "opencode/deepseek-v4.1-flash-free",
         "opencode/flint-v1.1-free",
@@ -137,8 +129,7 @@
       ]
     },
     "test-engineer": {
-      "model": "gpt-4o",
-      "allow_paid": true,
+      "model": "opencode/flint-v1.1-free",
       "fallback_models": [
         "google/gemini-3.8-flash",
         "opencode/deepseek-v4.1-flash-free",
@@ -148,19 +139,17 @@
       ]
     },
     "performance-analyst": {
-      "model": "gpt-4o",
-      "allow_paid": true,
+      "model": "opencode/flint-v1.1-free",
       "fallback_models": [
         "google/gemini-3.8-flash",
         "opencode/deepseek-v4.1-flash-free",
         "google/gemini-flash-latest",
         "opencode/nemotron-3.5-lightning-free",
-        "opencode/hy4-free"
+        "opencode/hy4-flash-free"
       ]
     },
     "documentation-assistant": {
-      "model": "gpt-4o",
-      "allow_paid": true,
+      "model": "opencode/nemotron-3.5-lightning-free",
       "fallback_models": [
         "google/gemini-3.8-flash",
         "opencode/deepseek-v4.1-flash-free",
